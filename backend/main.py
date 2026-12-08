@@ -7,20 +7,20 @@ from api.v1.router import api_router
 from api.system.router import system_router
 from signaling.ws_rooms import router as ws_router
 from core.program_codes import SystemState, LogLevel
-from log_system.logger_entities import system_logger as sl
+from app_logger import app_logger as al
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    sl.create_log_line(SystemState.CODE_1001, LogLevel.INFO)
+    al.create_log_line(SystemState.CODE_1001, LogLevel.INFO)
     await init_db()
-    sl.create_log_line(SystemState.CODE_1003, LogLevel.INFO)
+    al.create_log_line(SystemState.CODE_1003, LogLevel.INFO)
 
     yield
 
-    sl.create_log_line(SystemState.CODE_1002, LogLevel.INFO)
+    al.create_log_line(SystemState.CODE_1002, LogLevel.INFO)
     await engine.dispose()
-    sl.create_log_line(SystemState.CODE_1004, LogLevel.INFO)
+    al.create_log_line(SystemState.CODE_1004, LogLevel.INFO)
 
 
 app = FastAPI(title=s.API_TITLE, version=s.API_VERSION, lifespan=lifespan)

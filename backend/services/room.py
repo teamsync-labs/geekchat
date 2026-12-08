@@ -5,7 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from models.room import Room
 from schemas.room import RoomCreate
 from db.room_status import RoomStatus
-from core.program_codes import RoomState as rs
+from core.program_codes import RoomState, LogLevel
+from app_logger import app_logger as al
 
 
 class RoomService:
@@ -21,6 +22,8 @@ class RoomService:
         self.db.add(room)
         await self.db.commit()
         await self.db.refresh(room)
+
+        al.create_log_line(RoomState.CODE_9010, LogLevel.INFO, f'creator-id: {creator_id}')
 
         return room
 
@@ -39,8 +42,12 @@ class RoomService:
     @staticmethod
     async def check_room_joinable(room: Room):
         if room.status == RoomStatus.ENDED:
-            return rs.CODE_9002
+            al.create_log_line(RoomState.CODE_9002, LogLevel.INFO)
+
+            return RoomState.CODE_9002
         elif datetime.now(timezone.utc) > room.expires_at:
-            return rs.CODE_9003
+            al.create_log_line(RoomState.CODE_9003, LogLevel.INFO)
+
+            return RoomState.CODE_9003
         else:
             return True

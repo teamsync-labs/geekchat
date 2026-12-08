@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from models.user import User
 from schemas.auth import UserRegister, UserLogin
 from core.security import UserPassword, JwtToken
-from log_system.logger_entities import user_logger as ul
+from app_logger import app_logger as al
 from core.program_codes import UserState, LogLevel
 
 
@@ -23,7 +23,7 @@ class AuthService:
         try:
             payload = JwtToken.verify_token(token, token_type='access')
         except ValueError as e:
-            ul.create_log_line(UserState.CODE_5024, LogLevel.ERROR, f'{e}')
+            al.create_log_line(UserState.CODE_5024, LogLevel.ERROR, f'{e}')
 
             raise ValueError(UserState.CODE_5024)
 
@@ -34,12 +34,12 @@ class AuthService:
         user = result.scalars().first()
 
         if not user:
-            ul.create_log_line(UserState.CODE_5202, LogLevel.ERROR, f'user-id: {user_id}')
+            al.create_log_line(UserState.CODE_5202, LogLevel.ERROR, f'user-id: {user_id}')
 
             raise ValueError(UserState.CODE_5202)
 
         if not user.is_active:
-            ul.create_log_line(UserState.CODE_5203, LogLevel.ERROR, f'user-name: {user.user_name}')
+            al.create_log_line(UserState.CODE_5203, LogLevel.ERROR, f'user-name: {user.user_name}')
 
             raise ValueError(UserState.CODE_5203)
 
@@ -51,17 +51,17 @@ class AuthService:
         user = result.scalars().first()
 
         if user is None:
-            ul.create_log_line(UserState.CODE_5204, LogLevel.ERROR)
+            al.create_log_line(UserState.CODE_5204, LogLevel.ERROR)
 
             raise ValueError(UserState.CODE_5204)
 
         if not user.is_active:
-            ul.create_log_line(UserState.CODE_5205, LogLevel.ERROR, f'user-name: {user.user_name}')
+            al.create_log_line(UserState.CODE_5205, LogLevel.ERROR, f'user-name: {user.user_name}')
 
             raise ValueError(UserState.CODE_5205)
 
         if not UserPassword.verify_password(data.password, user.password_hash):
-            ul.create_log_line(UserState.CODE_5206, LogLevel.ERROR, f'user-name: {user.user_name}')
+            al.create_log_line(UserState.CODE_5206, LogLevel.ERROR, f'user-name: {user.user_name}')
 
             raise ValueError(UserState.CODE_5206)
 
@@ -71,7 +71,7 @@ class AuthService:
         access_token = JwtToken.create_access_token(user.user_id)
         # refresh token create
 
-        ul.create_log_line(UserState.CODE_5101, LogLevel.INFO, f'user-name: {user.user_name}')
+        al.create_log_line(UserState.CODE_5101, LogLevel.INFO, f'user-name: {user.user_name}')
 
         return access_token     # > refresh_token
 

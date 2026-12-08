@@ -4,7 +4,7 @@ from jwt import encode, decode, ExpiredSignatureError, InvalidTokenError
 from datetime import datetime, timedelta, timezone
 from core.config import settings as s
 from typing import Optional
-from log_system.logger_entities import user_logger as ul
+from app_logger import app_logger as al
 from core.program_codes import UserState, LogLevel
 
 
@@ -35,7 +35,7 @@ class JwtToken:
             algorithm=s.JWT_ALGORITHM
         )
 
-        ul.create_log_line(UserState.CODE_5010, LogLevel.INFO, f'user-id: {user_id}')
+        al.create_log_line(UserState.CODE_5010, LogLevel.INFO, f'user-id: {user_id}')
 
         return token
 
@@ -45,7 +45,7 @@ class JwtToken:
             payload = decode(token, s.JWT_SECRET, algorithms=[s.JWT_ALGORITHM])
 
             if payload.get('type') != token_type:
-                ul.create_log_line(UserState.CODE_5020, LogLevel.ERROR,
+                al.create_log_line(UserState.CODE_5020, LogLevel.ERROR,
                                    f'reference {token_type}, current {payload.get('type')}')
 
                 raise ValueError(UserState.CODE_5020)
@@ -53,18 +53,18 @@ class JwtToken:
             user_id = payload.get('user_id')
 
             if not user_id:
-                ul.create_log_line(UserState.CODE_5021, LogLevel.ERROR)
+                al.create_log_line(UserState.CODE_5021, LogLevel.ERROR)
 
                 raise ValueError(UserState.CODE_5021)
 
             return { 'user_id': user_id }
 
         except ExpiredSignatureError:
-            ul.create_log_line(UserState.CODE_5022, LogLevel.ERROR)
+            al.create_log_line(UserState.CODE_5022, LogLevel.ERROR)
 
             raise ValueError(UserState.CODE_5022)
 
         except InvalidTokenError as e:
-            ul.create_log_line(UserState.CODE_5023, LogLevel.ERROR, f'{e}')
+            al.create_log_line(UserState.CODE_5023, LogLevel.ERROR, f'{e}')
 
             raise ValueError(UserState.CODE_5023)
