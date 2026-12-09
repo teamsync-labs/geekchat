@@ -23,9 +23,9 @@ class AuthService:
         try:
             payload = JwtToken.verify_token(token, token_type='access')
         except ValueError as e:
-            al.create_log_line(UserState.CODE_5024, LogLevel.ERROR, f'{e}')
+            al.create_log_line(UserState.CODE_5023, LogLevel.ERROR, f'{e}')
 
-            raise ValueError(UserState.CODE_5024)
+            raise ValueError(UserState.CODE_5023)
 
         user_id = payload.get('user_id')
 

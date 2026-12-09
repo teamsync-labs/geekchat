@@ -46,7 +46,7 @@ async def ws_room(websocket: WebSocket, room_id: UUID, user_id: int,
         return
 
     await manager.broadcast(room_id, {'type': 'peer-joined', 'user_id': user_id}, exclude_session_id=session_id)
-
+    print(f'Peer joined !!! {user_id}')
     try:
         while True:
             raw_data = await websocket.receive_json()
@@ -73,6 +73,7 @@ async def ws_room(websocket: WebSocket, room_id: UUID, user_id: int,
         pass
 
     finally:
+        print(f'Peer disconnected !!! {session_id}')
         await manager.remove(room_id, session_id)  # logging ??
 
         await manager.broadcast(room_id, {'type': 'peer-left', 'user_id': user_id}, exclude_session_id=session_id)

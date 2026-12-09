@@ -19,8 +19,6 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 
         user_id = payload.get('user_id')
     except ValueError as e:
-        print(f'Check token error: {e}')
-
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=str(e),
@@ -31,8 +29,6 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     try:
         user = await auth_service.get_current_user(token)
     except ValueError as e:
-        print(f'Get user error: {e}')
-
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=str(e),
