@@ -32,6 +32,7 @@ class WebsocketState:
     CODE_7002 = 'CONNECTION_DENIED'
     CODE_7003 = 'PEER_IS_NOT_CONNECTED_YET'
     CODE_7010 = 'PEER_JOINED'
+    CODE_7011 = 'PEER_DISCONNECTED'
 
 
 class LogLevel:

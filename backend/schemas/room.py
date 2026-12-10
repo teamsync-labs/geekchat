@@ -1,13 +1,13 @@
 # 'room.py' - схемы запросов и ответов, относящиеся к комнате.
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, computed_field
+from pydantic import BaseModel, ConfigDict, computed_field, Field
 from uuid import UUID
 from core.config import settings as s
 from db.room_status import RoomStatus
 
 
 class RoomCreate(BaseModel):
-    ttl: int     # validate ?? min max
+    ttl: int = Field(ge=30, le=180)
 
 
 class BaseRoomResponse(BaseModel):

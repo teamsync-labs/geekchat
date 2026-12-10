@@ -23,7 +23,7 @@ class AuthService:
         try:
             payload = JwtToken.verify_token(token, token_type='access')
         except ValueError as e:
-            al.create_log_line(UserState.CODE_5023, LogLevel.ERROR, f'{e}')
+            al.create_log_line(LogLevel.ERROR, UserState.CODE_5023, f'{e}')
 
             raise ValueError(UserState.CODE_5023)
 
@@ -34,12 +34,12 @@ class AuthService:
         user = result.scalars().first()
 
         if not user:
-            al.create_log_line(UserState.CODE_5202, LogLevel.ERROR, f'user-id: {user_id}')
+            al.create_log_line(LogLevel.ERROR, UserState.CODE_5202, f'user-id: {user_id}')
 
             raise ValueError(UserState.CODE_5202)
 
         if not user.is_active:
-            al.create_log_line(UserState.CODE_5203, LogLevel.ERROR, f'user-name: {user.user_name}')
+            al.create_log_line(LogLevel.ERROR, UserState.CODE_5203, f'user-name: {user.user_name}')
 
             raise ValueError(UserState.CODE_5203)
 
@@ -51,17 +51,17 @@ class AuthService:
         user = result.scalars().first()
 
         if user is None:
-            al.create_log_line(UserState.CODE_5204, LogLevel.ERROR)
+            al.create_log_line(LogLevel.ERROR, UserState.CODE_5204)
 
             raise ValueError(UserState.CODE_5204)
 
         if not user.is_active:
-            al.create_log_line(UserState.CODE_5205, LogLevel.ERROR, f'user-name: {user.user_name}')
+            al.create_log_line(LogLevel.ERROR, UserState.CODE_5205, f'user-name: {user.user_name}')
 
             raise ValueError(UserState.CODE_5205)
 
         if not UserPassword.verify_password(data.password, user.password_hash):
-            al.create_log_line(UserState.CODE_5206, LogLevel.ERROR, f'user-name: {user.user_name}')
+            al.create_log_line(LogLevel.ERROR, UserState.CODE_5206, f'user-name: {user.user_name}')
 
             raise ValueError(UserState.CODE_5206)
 
@@ -71,7 +71,7 @@ class AuthService:
         access_token = JwtToken.create_access_token(user.user_id)
         # refresh token create
 
-        al.create_log_line(UserState.CODE_5101, LogLevel.INFO, f'user-name: {user.user_name}')
+        al.create_log_line(LogLevel.INFO, UserState.CODE_5101, f'user-name: {user.user_name}')
 
         return access_token     # > refresh_token
 

@@ -22,13 +22,14 @@ async def ws_room(websocket: WebSocket, room_id: UUID, user_id: int,
 
     room = await room_service.get_room_by_id(room_id)
     if room is None:
-        al.create_log_line(rs.CODE_9001, LogLevel.ERROR)
+        al.create_log_line(LogLevel.ERROR, rs.CODE_9001)
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason=rs.CODE_9001)
 
         return
 
     availability_status = await room_service.check_room_joinable(room)
     if availability_status is not True:
+        al.create_log_line(LogLevel.WARNING, availability_status)
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason=availability_status)
 
         return
@@ -40,13 +41,14 @@ async def ws_room(websocket: WebSocket, room_id: UUID, user_id: int,
                                                                  creator_id=creator_id, total_users=total_users)
 
     if not join_status:
-        al.create_log_line(error_code, LogLevel.ERROR)
+        al.create_log_line(LogLevel.ERROR, error_code)
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason=error_code)
 
         return
 
+    al.create_log_line(LogLevel.INFO, ws.CODE_7010, f'user-id: {user_id}')
     await manager.broadcast(room_id, {'type': 'peer-joined', 'user_id': user_id}, exclude_session_id=session_id)
-    print(f'Peer joined !!! {user_id}')
+
     try:
         while True:
             raw_data = await websocket.receive_json()
@@ -73,7 +75,7 @@ async def ws_room(websocket: WebSocket, room_id: UUID, user_id: int,
         pass
 
     finally:
-        print(f'Peer disconnected !!! {session_id}')
-        await manager.remove(room_id, session_id)  # logging ??
+        al.create_log_line(LogLevel.INFO, ws.CODE_7011, f'user-id: {user_id} - session-id: {session_id}')
 
+        await manager.remove(room_id, session_id)
         await manager.broadcast(room_id, {'type': 'peer-left', 'user_id': user_id}, exclude_session_id=session_id)

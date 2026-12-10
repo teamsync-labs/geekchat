@@ -17,14 +17,14 @@ async def register(data: UserRegister, service: AuthService = Depends(get_auth_s
     try:
         user = await service.register(data)
     except Exception as e:
-        al.create_log_line(UserState.CODE_5207, LogLevel.CRITICAL, f'{e}', status.HTTP_500_INTERNAL_SERVER_ERROR)
+        al.create_log_line(LogLevel.CRITICAL, UserState.CODE_5207, f'{e}')
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=UserState.CODE_5207)
 
     if user is None:
-        al.create_log_line(UserState.CODE_5200, LogLevel.WARNING, f'user-name: {data.username}', status.HTTP_400_BAD_REQUEST)
+        al.create_log_line(LogLevel.WARNING, UserState.CODE_5200, f'user-name: {data.username}')
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=UserState.CODE_5200)
 
-    al.create_log_line(UserState.CODE_5100, LogLevel.INFO, f'user-id: {user.user_id}', status.HTTP_201_CREATED)
+    al.create_log_line(LogLevel.INFO, UserState.CODE_5100, f'user-id: {user.user_id}')
     return {
         'user': user,
         'access_token': JwtToken.create_access_token(user.user_id),
@@ -43,12 +43,12 @@ async def login(data: UserLogin, service: AuthService = Depends(get_auth_service
         }
 
     except ValueError as e:
-        al.create_log_line(UserState.CODE_5207, LogLevel.ERROR, f'{e}', status.HTTP_401_UNAUTHORIZED)
+        al.create_log_line(LogLevel.ERROR, UserState.CODE_5207, f'{e}')
 
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
 
     except Exception as e:
-        al.create_log_line(UserState.CODE_5207, LogLevel.CRITICAL, f'{e}', status.HTTP_500_INTERNAL_SERVER_ERROR)
+        al.create_log_line(LogLevel.CRITICAL, UserState.CODE_5207, f'{e}')
 
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 

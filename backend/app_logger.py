@@ -17,10 +17,10 @@ class AppLogger:
             datefmt='%Y-%m-%d %H:%M:%S',
             encoding='utf-8'
         )
-    # delete web code ??
+
     @staticmethod
-    def create_log_line(internal_code, log_level, description = 'none', web_code = 'none'):
-        message = f'{log_level.upper()} - {internal_code} - {description} - web_code: {web_code}'
+    def create_log_line(log_level, internal_code, description = 'none'):
+        message = f'{log_level.upper()} - {internal_code} - {description}'
 
         match log_level.upper():
             case l.INFO:

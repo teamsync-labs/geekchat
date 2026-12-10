@@ -23,7 +23,7 @@ class RoomService:
         await self.db.commit()
         await self.db.refresh(room)
 
-        al.create_log_line(RoomState.CODE_9010, LogLevel.INFO, f'creator-id: {creator_id}')
+        al.create_log_line(LogLevel.INFO, RoomState.CODE_9010, f'creator-id: {creator_id}')
 
         return room
 
@@ -42,12 +42,8 @@ class RoomService:
     @staticmethod
     async def check_room_joinable(room: Room):
         if room.status == RoomStatus.ENDED:
-            al.create_log_line(RoomState.CODE_9002, LogLevel.INFO)
-
             return RoomState.CODE_9002
         elif datetime.now(timezone.utc) > room.expires_at:
-            al.create_log_line(RoomState.CODE_9003, LogLevel.INFO)
-
             return RoomState.CODE_9003
         else:
             return True
