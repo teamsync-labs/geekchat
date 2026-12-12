@@ -5,8 +5,9 @@ from schemas.auth import UserRegister, UserWithToken, UserLogin, UserResponse, T
 from api.deps.services import get_auth_service
 from services.auth import AuthService
 from core.security import JwtToken
-from core.program_codes import UserState as us
 from models.user import User
+from app_logger import app_logger as al
+from core.program_codes import UserState, LogLevel
 
 
 router = APIRouter()
@@ -15,29 +16,21 @@ router = APIRouter()
 async def register(data: UserRegister, service: AuthService = Depends(get_auth_service)):
     try:
         user = await service.register(data)
-        print('User registered !!!')
-
-        if user is not None:
-            print('Creating token ... !!!')
-            access_token = JwtToken.create_access_token(user.user_id)
-            # create refresh
-            print('Return JSON Response Userwithtoken !!!')
-            return {
-                'user': user,
-                'access_token': access_token,
-                # refresh
-                'token_type': 'bearer'
-            }
-
-        else:
-            print(f'Create user error')  # logging !!
-
-            raise HTTPException(status_code=400, detail=us.CODE_5001)
-
     except Exception as e:
-        print(f'Create user critical error: {e}')
+        al.create_log_line(LogLevel.CRITICAL, UserState.CODE_5207, f'{e}')
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=UserState.CODE_5207)
 
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail='Create user error')
+    if user is None:
+        al.create_log_line(LogLevel.WARNING, UserState.CODE_5200, f'user-name: {data.username}')
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=UserState.CODE_5200)
+
+    al.create_log_line(LogLevel.INFO, UserState.CODE_5100, f'user-id: {user.user_id}')
+    return {
+        'user': user,
+        'access_token': JwtToken.create_access_token(user.user_id),
+        # refresh
+        'token_type': 'bearer'
+    }
 
 @router.post('/login', response_model=TokenResponse)
 async def login(data: UserLogin, service: AuthService = Depends(get_auth_service)):
@@ -45,19 +38,19 @@ async def login(data: UserLogin, service: AuthService = Depends(get_auth_service
         access_token = await service.login_user(data)
 
         return {
-            'access_token': access_token,
+            'access_token': access_token
             #"refresh_token": refresh_token,
         }
 
     except ValueError as e:
-        print(f'Entering error: {e}')
+        al.create_log_line(LogLevel.ERROR, UserState.CODE_5207, f'{e}')
 
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
 
     except Exception as e:
-        print(f'Entering critical error: {e}')
+        al.create_log_line(LogLevel.CRITICAL, UserState.CODE_5207, f'{e}')
 
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail='Entering error')
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 @router.get('/me', response_model=UserResponse)
 async def get_me(current_user: User = Depends(get_current_user)):

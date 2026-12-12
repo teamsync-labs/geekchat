@@ -24,7 +24,7 @@ async def test_create_room_with_jwt_uses_user_id_from_token_as_creator(client, m
 
         response = await client.post(
             ROOMS_URL + '/',
-            json={'ttl': 1800},
+            json={'ttl': 180},
             headers={'Authorization': f'Bearer {token}'},
         )
 
@@ -36,12 +36,12 @@ async def test_create_room_with_jwt_uses_user_id_from_token_as_creator(client, m
     mock_room_service.create.assert_awaited_once()
     passed_data, passed_creator_id = mock_room_service.create.await_args.args
     assert passed_creator_id == user_id_from_token
-    assert passed_data.ttl == 1800
+    assert passed_data.ttl == 180
 
 # Тест создания комнаты без токена и ошибка 401.
 @pytest.mark.asyncio
 async def test_create_room_without_token_returns_401(client, mock_room_service):
-    response = await client.post(ROOMS_URL + '/', json={'ttl': 1800})
+    response = await client.post(ROOMS_URL + '/', json={'ttl': 180})
 
     assert response.status_code in (401, 403)
     mock_room_service.create.assert_not_awaited()

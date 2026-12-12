@@ -4,11 +4,10 @@ from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import Optional
 
 
-# Проверить какие будут ошибки при валидации !!!
 class UserRegister(BaseModel):
     username: str = Field(..., min_length=2, max_length=30)
     email: EmailStr
-    password: str = Field(..., min_length=8, max_length=50)      # 422 Unprocessable Entity
+    password: str = Field(..., min_length=8, max_length=50)
 
 
 class UserLogin(BaseModel):

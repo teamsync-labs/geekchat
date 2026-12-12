@@ -1,12 +1,11 @@
-from typing import Optional
+# 'app_logger.py' - класс конфигурации логера приложения.
 import logging
-from abc import ABC, abstractmethod
 from pathlib import Path
 from core.program_codes import LogLevel as l
 
 
-class BaseLoggingEntity(ABC):
-    def __init__(self) -> None:
+class AppLogger:
+    def __init__(self):
         log_dir = Path('logs')
         log_file_path = log_dir / 'program_log.log'
         log_dir.mkdir(parents=True, exist_ok=True)
@@ -14,24 +13,14 @@ class BaseLoggingEntity(ABC):
         logging.basicConfig(
             filename=log_file_path,
             level=logging.INFO,
-            format=f'[ %(asctime)s - {self.get_current_entity()} - %(message)s ]',
+            format=f'[ %(asctime)s - %(message)s ]',
             datefmt='%Y-%m-%d %H:%M:%S',
             encoding='utf-8'
         )
 
-    @abstractmethod
-    def get_current_entity(self):
-        pass
-
     @staticmethod
-    async def create_log_line(
-            internal_code: str,
-            log_level: str,
-            description: Optional[str] = 'None',
-            web_code: Optional[str] = 'not required'
-    ):
-
-        message = f'{internal_code} - {log_level.upper()} - {description} - web_code: {web_code}'
+    def create_log_line(log_level, internal_code, description = 'none'):
+        message = f'{log_level.upper()} - {internal_code} - {description}'
 
         match log_level.upper():
             case l.INFO:
@@ -42,3 +31,8 @@ class BaseLoggingEntity(ABC):
                 logging.error(message)
             case l.CRITICAL:
                 logging.critical(message)
+            case _:
+                logging.error(f'Unknown log level "{log_level}": {message}')
+
+
+app_logger = AppLogger()
