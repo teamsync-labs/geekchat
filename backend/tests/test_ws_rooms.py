@@ -9,6 +9,7 @@ WS_PREFIX = '/ws'
 CREATOR_ID = 1
 GUEST_ID = 0
 
+
 def _ws_url(room_id: uuid.UUID, user_id: int):
     return f'{WS_PREFIX}/rooms/{room_id}/{user_id}'
 
@@ -81,7 +82,8 @@ def test_owner_and_guest_join_third_guest_gets_room_is_busy(
             assert still_alive['from_user_id'] == CREATOR_ID
 
 # Тест на запрет подключения гостя без существования создателя комнаты.
-def test_guest_alone_without_owner_is_rejected(ws_client, mock_room_service, mock_auth_service):
+def test_guest_alone_without_owner_is_rejected(
+        ws_client, mock_room_service, mock_auth_service):
     room_id = uuid.uuid4()
     _setup_joinable_room(mock_room_service, mock_auth_service, room_id)
 
@@ -93,7 +95,8 @@ def test_guest_alone_without_owner_is_rejected(ws_client, mock_room_service, moc
     assert exc_info.value.reason == ws.CODE_7002
 
 # Тест на проверку действительного ID создателя комнаты.
-def test_stranger_user_id_rejected_as_not_owner(ws_client, mock_room_service, mock_auth_service):
+def test_stranger_user_id_rejected_as_not_owner(
+        ws_client, mock_room_service, mock_auth_service):
     room_id = uuid.uuid4()
     _setup_joinable_room(mock_room_service, mock_auth_service, room_id)
 
@@ -106,7 +109,8 @@ def test_stranger_user_id_rejected_as_not_owner(ws_client, mock_room_service, mo
     assert exc_info.value.reason == us.CODE_5201
 
 # Тест на запрет создания сессии подключения, когда исчерпан лимит, равный количеству пользователей в системе.
-def test_global_rooms_limit_reached_rejects_new_room(ws_client, mock_room_service, mock_auth_service):
+def test_global_rooms_limit_reached_rejects_new_room(
+        ws_client, mock_room_service, mock_auth_service):
     room_id = uuid.uuid4()
     _setup_joinable_room(mock_room_service, mock_auth_service, room_id, total_users=0)
 

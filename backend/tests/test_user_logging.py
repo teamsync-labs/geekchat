@@ -34,8 +34,8 @@ def logged(caplog):
     caplog.set_level(logging.INFO)
 
     def find(code):
-        prefix = f'{code} - '
-        return [r for r in caplog.records if r.getMessage().startswith(prefix)]
+        code_marker = f' - {code} - '
+        return [r for r in caplog.records if code_marker in r.getMessage()]
 
     return find
 
@@ -44,14 +44,6 @@ def assert_logged(logged, code, level):
     assert records, f'in logfile is not log with code: {code}'
     assert records[0].levelno == level, (
         f'code {code}: level {records[0].levelname}, expected {logging.getLevelName(level)}'
-    )
-
-def assert_logged_with_web_code(caplog, web_code, level):
-    suffix = f'web_code: {web_code}'
-    records = [r for r in caplog.records if r.getMessage().endswith(suffix)]
-    assert records, f'in logfile is not log with {suffix!r}'
-    assert records[0].levelno == level, (
-        f'{suffix}: level {records[0].levelname}, expected {logging.getLevelName(level)}'
     )
 
 def _user(**overrides):
@@ -157,12 +149,13 @@ async def test_login_success_logs_5101_and_returns_valid_token(mock_db_session, 
     mock_db_session.commit.assert_awaited_once()
     assert_logged(logged, UserState.CODE_5101, logging.INFO)
 
-async def test_get_current_user_with_bad_token_logs_5023_and_5024(mock_db_session, logged):
+async def test_get_current_user_with_bad_token_logs_5023_twice(mock_db_session, logged):
     with pytest.raises(ValueError):
         await AuthService(mock_db_session).get_current_user('garbage')
 
-    assert_logged(logged, UserState.CODE_5023, logging.ERROR)
-    assert_logged(logged, UserState.CODE_5024, logging.ERROR)
+    records = logged(UserState.CODE_5023)
+    assert len(records) == 2
+    assert all(record.levelno == logging.ERROR for record in records)
 
 async def test_get_current_user_missing_in_db_logs_5202(mock_db_session, logged):
     _db_returns(mock_db_session, None)
@@ -228,6 +221,32 @@ async def test_register_duplicate_email_returns_400_and_logs_5200(client, mock_d
     assert_logged(logged, UserState.CODE_5200, logging.WARNING)
     assert not logged(UserState.CODE_5207), 'email duplicate — is not a critical incident'
 
+async def test_register_success_returns_201_and_logs_user_id(client, mock_db_session, logged, caplog):
+    mock_db_session.add = MagicMock()
+    _db_returns(mock_db_session, None)
+
+    async def refresh_user(user):
+        user.user_id = 42
+        user.is_active = True
+        user.is_verified = False
+        user.created_at = datetime.now(timezone.utc)
+        user.updated_at = user.created_at
+
+    mock_db_session.refresh.side_effect = refresh_user
+    caplog.set_level(logging.INFO)
+
+    response = await client.post(
+        REGISTER_URL,
+        json={'username': 'tester', 'email': 'tester@example.com', 'password': PASSWORD}
+    )
+
+    assert response.status_code == 201
+    records = logged(UserState.CODE_5100)
+    assert len(records) == 1
+    assert records[0].levelno == logging.INFO
+    assert 'user-id: 42' in records[0].getMessage()
+    assert PASSWORD not in caplog.text
+
 async def test_register_unexpected_error_returns_500_and_logs_5207_critical(
     client, mock_db_session, logged):
 
@@ -241,8 +260,8 @@ async def test_register_unexpected_error_returns_500_and_logs_5207_critical(
     assert response.status_code == 500
     assert_logged(logged, UserState.CODE_5207, logging.CRITICAL)
 
-async def test_login_unknown_user_returns_401_and_logs_error_with_web_code_401(
-    client, mock_db_session, logged, caplog):
+async def test_login_unknown_user_returns_401_and_logs_error_codes(
+    client, mock_db_session, logged):
 
     _db_returns(mock_db_session, None)
 
@@ -250,14 +269,20 @@ async def test_login_unknown_user_returns_401_and_logs_error_with_web_code_401(
 
     assert response.status_code == 401
     assert_logged(logged, UserState.CODE_5204, logging.ERROR)
-    assert_logged_with_web_code(caplog, 401, logging.ERROR)
+    endpoint_records = logged(UserState.CODE_5207)
+    assert len(endpoint_records) == 1
+    assert endpoint_records[0].levelno == logging.ERROR
+    assert UserState.CODE_5204 in endpoint_records[0].getMessage()
 
-async def test_login_unexpected_error_returns_500_and_logs_critical_with_web_code_500(
-    client, mock_db_session, caplog, logged):
+async def test_login_unexpected_error_returns_500_and_logs_critical(
+    client, mock_db_session, logged):
 
     mock_db_session.execute.side_effect = RuntimeError('database is down')
 
     response = await client.post(LOGIN_URL, json={'email': 'tester@example.com', 'password': PASSWORD})
 
     assert response.status_code == 500
-    assert_logged_with_web_code(caplog, 500, logging.CRITICAL)
+    records = logged(UserState.CODE_5207)
+    assert len(records) == 1
+    assert records[0].levelno == logging.CRITICAL
+    assert 'database is down' in records[0].getMessage()

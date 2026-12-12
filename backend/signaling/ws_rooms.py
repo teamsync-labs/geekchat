@@ -69,7 +69,14 @@ async def ws_room(websocket: WebSocket, room_id: UUID, user_id: int,
                 },
             )
             if not delivered:
+                al.create_log_line(
+                    LogLevel.WARNING, ws.CODE_7003,
+                    f'user-id: {user_id} - message-type: {message.type}')
                 await websocket.send_json({'type': 'error', 'detail': ws.CODE_7003})
+            else:
+                al.create_log_line(
+                    LogLevel.INFO, ws.CODE_7012,
+                    f'user-id: {user_id} - message-type: {message.type}')
 
     except WebSocketDisconnect:
         pass
