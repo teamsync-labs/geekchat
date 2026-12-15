@@ -1,9 +1,11 @@
 # 'security.py' - сущности безопасности.
 import bcrypt
-from jwt import encode, decode, DecodeError, ExpiredSignatureError, InvalidTokenError
+from jwt import encode, decode, ExpiredSignatureError, InvalidTokenError
 from datetime import datetime, timedelta, timezone
 from core.config import settings as s
 from typing import Optional
+from app_logger import app_logger as al
+from core.program_codes import UserState, LogLevel
 
 
 class UserPassword:
@@ -20,7 +22,6 @@ class UserPassword:
 
 
 class JwtToken:
-# Где функция print, там будет логирование.
     @staticmethod
     def create_access_token(user_id, expires_delta: Optional[timedelta] = None):
         if expires_delta:
@@ -28,15 +29,13 @@ class JwtToken:
         else:
             expire = datetime.now(timezone.utc) + timedelta(minutes=s.ACCESS_TOKEN_EXPIRE_MINUTES)
 
-        print('Creating access token !!!')
-
         token = encode(
             payload={'user_id': user_id, 'exp': expire, 'type': 'access'},
             key=s.JWT_SECRET,
             algorithm=s.JWT_ALGORITHM
         )
 
-        print(f'Access Token is created for {user_id}')
+        al.create_log_line(LogLevel.INFO, UserState.CODE_5010, f'user-id: {user_id}')
 
         return token
 
@@ -46,23 +45,26 @@ class JwtToken:
             payload = decode(token, s.JWT_SECRET, algorithms=[s.JWT_ALGORITHM])
 
             if payload.get('type') != token_type:
-                print(f'Invalid token type: reference {token_type}, current {payload.get('type')}')
+                al.create_log_line(LogLevel.ERROR, UserState.CODE_5020,
+                                   f'reference {token_type}, current {payload.get('type')}')
 
-                raise ValueError('Invalid token type')  # error codes ???
+                raise ValueError(UserState.CODE_5020)
 
             user_id = payload.get('user_id')
 
             if not user_id:
-                raise ValueError('Token is not contains user_id')
+                al.create_log_line(LogLevel.ERROR, UserState.CODE_5021)
+
+                raise ValueError(UserState.CODE_5021)
 
             return { 'user_id': user_id }
 
         except ExpiredSignatureError:
-            print('Token has expired')
+            al.create_log_line(LogLevel.ERROR, UserState.CODE_5022)
 
-            raise ValueError('Token has expired')
+            raise ValueError(UserState.CODE_5022)
 
         except InvalidTokenError as e:
-            print(f'False token: {e}')
+            al.create_log_line(LogLevel.ERROR, UserState.CODE_5023, f'{e}')
 
-            raise ValueError('False token')
+            raise ValueError(UserState.CODE_5023)
